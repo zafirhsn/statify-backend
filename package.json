@@ -23,9 +23,11 @@
     "cors": "^2.8.5",
     "dotenv": "^8.2.0",
     "express": "^4.17.1",
-    "jsonwebtoken": "^8.5.1",
+    "jsonwebtoken": "^9.0.3",
     "lz-string": "^1.4.4",
-    "mongodb": "^3.5.7",
-    "request": "^2.88.2"
+    "mongodb": "^7.10.0"
+  },
+  "engines": {
+    "node": ">=20.19"
   }
 }
