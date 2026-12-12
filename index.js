@@ -25,20 +25,14 @@ client.connect().catch(err => {
   //console.log("Database connection err: ", err);
 });
 
-// const SECRET_KEY_LENGTH = 15;
-
-// function generateSecretKey() {
-//   let alpha = "abcdefghijklmnopqrstuvwxyz1234567890";
-//   let key = "";
-//   for (let i = 0; i < SECRET_KEY_LENGTH; i++) {
-//     key += alpha[Math.floor(Math.random() * alpha.length)];
-//   }
-//   return key;
-// }
-// const secretKey = generateSecretKey();
-
 // ^ Secret Key for JWT
-const secretKey = "***REMOVED***";
+// Set JWT_SECRET to a long random value, e.g. the output of:
+//   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey) {
+  console.error("JWT_SECRET is not set. Refusing to start without a secret for signing tokens.");
+  process.exit(1);
+}
 
 // ^ Verify token middleware
 function verifyToken(req, res, next) {
@@ -115,7 +109,8 @@ app.get("/me", verifyToken, (req, res, next)=> {
   //console.log(`GET /me/${req.params.id}`);
   jwt.verify(req.token, secretKey, (err, authData)=> {
     if (err) {
-      if (err.name === "TokenExpiredError") {
+      // Expired tokens and tokens signed with a previous secret get 401, so the frontend fetches a new one
+      if (err.name === "TokenExpiredError" || err.message === "invalid signature") {
         return res.sendStatus(401);
       }
       else {
@@ -198,7 +193,8 @@ app.post("/setshare", verifyToken, (req, res, next)=> {
   // console.log("SET SHARE");
   jwt.verify(req.token, secretKey, (err, authData)=> {
     if (err) {
-      if (err.name === "TokenExpiredError") {
+      // Expired tokens and tokens signed with a previous secret get 401, so the frontend fetches a new one
+      if (err.name === "TokenExpiredError" || err.message === "invalid signature") {
         // console.log("SET SHARE TOKEN EXPIRED");
         return res.sendStatus(401);
       }
@@ -224,7 +220,8 @@ app.get("/getshare", verifyToken, (req, res, next)=> {
   // console.log("GET SHARE");
   jwt.verify(req.token, secretKey, (err, authData)=> {
     if (err) {
-      if (err.name === "TokenExpiredError") {
+      // Expired tokens and tokens signed with a previous secret get 401, so the frontend fetches a new one
+      if (err.name === "TokenExpiredError" || err.message === "invalid signature") {
         // console.log("GET SHARE TOKEN EXPIRED");
         return res.sendStatus(401);
       }
