@@ -15,14 +15,14 @@ const port = process.env.PORT || 3000;
 const frontend_url = process.env.FRONTEND_URL;
 
 const MongoClient = require('mongodb').MongoClient;
-const uri = `mongodb+srv://zafir:${pass}@cluster0-twsfv.mongodb.net/test?retryWrites=true&w=majority`;
-const client = new MongoClient(uri, { useNewUrlParser: true, useUnifiedTopology: true});
+// MONGODB_URI overrides the Atlas cluster, e.g. to run against a local database
+const uri = process.env.MONGODB_URI || `mongodb+srv://zafir:${pass}@cluster0-twsfv.mongodb.net/test?retryWrites=true&w=majority`;
+const client = new MongoClient(uri);
 
 // ^ Connect to MongoDB
-client.connect(err => { 
-  if (err) {
-    //console.log("Database connection err: ", err);
-  }
+// The driver also connects on first use, so a failure here isn't fatal
+client.connect().catch(err => {
+  //console.log("Database connection err: ", err);
 });
 
 // const SECRET_KEY_LENGTH = 15;
@@ -96,7 +96,7 @@ app.post("/token", (req, res, next)=> {
     } else {
       return res.sendStatus(403);
     }
-  })
+  }).catch(()=> res.sendStatus(500))
 })
 
 // app.get("/testtoken", verifyToken, (req, res, next)=>{
@@ -134,8 +134,8 @@ app.get("/me", verifyToken, (req, res, next)=> {
       } else {
         return res.sendStatus(404);
       }
-  
-    })
+
+    }).catch(()=> res.sendStatus(500))
 
   })
 
@@ -162,7 +162,7 @@ app.get("/getuser/:id", (req, res, next)=> {
       return res.sendStatus(404);
     }
 
-  })
+  }).catch(()=> res.sendStatus(500))
 })
 
 // ^ POST Store a user in the database
@@ -176,28 +176,19 @@ app.post("/storeuser", (req, res, next)=> {
   }
 
   const collection = client.db("statify").collection("users");
-  collection.updateOne({_id: req.body.id}, {$set: {_id: req.body.id, profile: req.body.profile, data: req.body.data}}, {upsert: true}, (err, resultdoc)=> {
-    if (err) {
-      //console.log("Database transaction err: ", err)
-      return res.sendStatus(500);
-    } 
-
-    if (resultdoc.upsertedId && resultdoc.upsertedId._id === req.body.id) {
-      collection.updateOne({_id: req.body.id}, {$set: {share: false}}, {upsert: true}, (err, resultdoc)=> {
-        if (err) {
-          //console.log("Database transaction err when adding 'share' field: ", err);
-          return res.sendStatus(500);
-        }
-        else { 
-          //console.log("A new user was succesfully inserted");
-          return res.sendStatus(200);
-        }
+  collection.updateOne({_id: req.body.id}, {$set: {_id: req.body.id, profile: req.body.profile, data: req.body.data}}, {upsert: true}).then((resultdoc)=> {
+    // A new user was inserted, so default their share setting to off
+    if (resultdoc.upsertedCount === 1) {
+      return collection.updateOne({_id: req.body.id}, {$set: {share: false}}, {upsert: true}).then(()=> {
+        //console.log("A new user was succesfully inserted");
+        return res.sendStatus(200);
       })
     }
-    else {
-      //console.log("A user was successfully updated");
-      return res.sendStatus(200);
-    }
+    //console.log("A user was successfully updated");
+    return res.sendStatus(200);
+  }).catch((err)=> {
+    //console.log("Database transaction err: ", err)
+    return res.sendStatus(500);
   })
 });
 
@@ -221,13 +212,9 @@ app.post("/setshare", verifyToken, (req, res, next)=> {
     }
 
     const collection = client.db("statify").collection("users");
-    collection.updateOne({ _id: req.body.id}, {$set: {share: req.body.share}}, (err, resultDoc)=> {
-      if (err) {
-        return res.sendStatus(500);
-      } else {
-        return res.sendStatus(200);
-      }
-    })
+    collection.updateOne({ _id: req.body.id}, {$set: {share: req.body.share}}).then(()=> {
+      return res.sendStatus(200);
+    }).catch(()=> res.sendStatus(500))
   })
 })
 
@@ -253,7 +240,7 @@ app.get("/getshare", verifyToken, (req, res, next)=> {
       } else {
         return res.send(doc.share);
       }
-    })
+    }).catch(()=> res.sendStatus(500))
   })
 })
 

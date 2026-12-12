@@ -1,6 +1,5 @@
 const LZ = require('lz-string');
-const request = require("request");
-let req = { 
+let req = {
   body: {
     "items": [
       {
@@ -12994,8 +12993,8 @@ let user = {
   }
 }
 
-request.get({url: "http://localhost:3000/getuser/12180700019"}, (err, res, body)=> {
-  
+fetch("http://localhost:3000/getuser/12180700019").then(res => res.text()).then((body)=> {
+
   let jsonbody = JSON.parse(body)
   user.data.artists.push(jsonbody.data.artists[2]);
   user.data.artists.push(jsonbody.data.artists[1]);
@@ -13004,13 +13003,15 @@ request.get({url: "http://localhost:3000/getuser/12180700019"}, (err, res, body)
   user.data.tracks.push(jsonbody.data.tracks[2]);
   user.data.tracks.push(jsonbody.data.tracks[1]);
   user.data.tracks.push(jsonbody.data.tracks[0]);
-  request.post({url: "http://localhost:3000/storeuser", json:true, body:user}, (err, res, body)=> { 
-  if (err) {
-    console.log(err);
-  } else {
-    console.log(res.statusCode);
-  }
-})
+  return fetch("http://localhost:3000/storeuser", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(user)
+  }).then((res)=> {
+    console.log(res.status);
+  })
+}).catch((err)=> {
+  console.log(err);
 })
 
 
