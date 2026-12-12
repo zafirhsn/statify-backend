@@ -25,20 +25,14 @@ client.connect().catch(err => {
   //console.log("Database connection err: ", err);
 });
 
-// const SECRET_KEY_LENGTH = 15;
-
-// function generateSecretKey() {
-//   let alpha = "abcdefghijklmnopqrstuvwxyz1234567890";
-//   let key = "";
-//   for (let i = 0; i < SECRET_KEY_LENGTH; i++) {
-//     key += alpha[Math.floor(Math.random() * alpha.length)];
-//   }
-//   return key;
-// }
-// const secretKey = generateSecretKey();
-
 // ^ Secret Key for JWT
-const secretKey = "afsiop28j1jkc!2al";
+// Set JWT_SECRET to a long random value, e.g. the output of:
+//   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+const secretKey = process.env.JWT_SECRET;
+if (!secretKey) {
+  console.error("JWT_SECRET is not set. Refusing to start without a secret for signing tokens.");
+  process.exit(1);
+}
 
 // ^ Verify token middleware
 function verifyToken(req, res, next) {
