@@ -109,7 +109,8 @@ app.get("/me", verifyToken, (req, res, next)=> {
   //console.log(`GET /me/${req.params.id}`);
   jwt.verify(req.token, secretKey, (err, authData)=> {
     if (err) {
-      if (err.name === "TokenExpiredError") {
+      // Expired tokens and tokens signed with a previous secret get 401, so the frontend fetches a new one
+      if (err.name === "TokenExpiredError" || err.message === "invalid signature") {
         return res.sendStatus(401);
       }
       else {
@@ -192,7 +193,8 @@ app.post("/setshare", verifyToken, (req, res, next)=> {
   // console.log("SET SHARE");
   jwt.verify(req.token, secretKey, (err, authData)=> {
     if (err) {
-      if (err.name === "TokenExpiredError") {
+      // Expired tokens and tokens signed with a previous secret get 401, so the frontend fetches a new one
+      if (err.name === "TokenExpiredError" || err.message === "invalid signature") {
         // console.log("SET SHARE TOKEN EXPIRED");
         return res.sendStatus(401);
       }
@@ -218,7 +220,8 @@ app.get("/getshare", verifyToken, (req, res, next)=> {
   // console.log("GET SHARE");
   jwt.verify(req.token, secretKey, (err, authData)=> {
     if (err) {
-      if (err.name === "TokenExpiredError") {
+      // Expired tokens and tokens signed with a previous secret get 401, so the frontend fetches a new one
+      if (err.name === "TokenExpiredError" || err.message === "invalid signature") {
         // console.log("GET SHARE TOKEN EXPIRED");
         return res.sendStatus(401);
       }
